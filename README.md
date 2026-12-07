@@ -94,7 +94,26 @@ Pano modu sistemdeki araca göre çalışır:
 
 Arch tabanlı sistemlerde: `sudo pacman -S wl-clipboard` veya `sudo pacman -S xclip`
 
-**İpucu:** `deepl` komutunu bir klavye kısayoluna bağlarsan, metni kopyalayıp kısayola basman yeterli olur; çeviri panoya gelir.
+### Klavye kısayolu
+
+`deepl -p` panodaki metni çevirir, sonucu panoya yazar ve bir masaüstü bildirimi olarak gösterir. Terminal açmadan çalıştığı için kısayola bağlamak için bunu kullan:
+
+1. Bir metni seçip `Ctrl+C` ile kopyala.
+2. Kısayola bas.
+3. Çeviri bildirimde görünür ve `Ctrl+V` ile yapıştırılmaya hazırdır.
+
+Kısayol komutunda tam yolu kullan, çünkü masaüstü ortamı kabuğundaki PATH'i görmeyebilir:
+
+```bash
+# Tam yolu öğren
+command -v deepl
+```
+
+**KDE Plasma:** Sistem Ayarları → Klavye → Kısayollar → *Yeni Ekle* → *Komut veya Betik* → komut olarak `/home/<kullanici>/.npm-global/bin/deepl -p` gir ve bir tuş ata.
+
+**GNOME:** Ayarlar → Klavye → Klavye Kısayollarını Görüntüle → Özel Kısayollar → `+`.
+
+Hedef dili değiştirmek için `deepl -p en de` gibi dil kodlarını da ekleyebilirsin. Bildirimler Linux'ta `notify-send` (`libnotify`) ile gösterilir.
 
 ## Lisans
 

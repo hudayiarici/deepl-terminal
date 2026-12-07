@@ -82,6 +82,28 @@ function writeClipboard(tools, text) {
     execSync(tools.write, { input: text, stdio: ['pipe', 'ignore', 'ignore'] });
 }
 
+// ---------- Bildirim ----------
+
+let notifyEnabled = false;
+
+function notify(title, body) {
+    if (!notifyEnabled) return;
+    const { spawnSync } = require('child_process');
+    const short = body.length > 400 ? body.slice(0, 400) + '…' : body;
+    if (process.platform === 'darwin') {
+        const esc = (x) => x.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        spawnSync('osascript', ['-e', `display notification "${esc(short)}" with title "${esc(title)}"`]);
+    } else if (hasCmd('notify-send')) {
+        spawnSync('notify-send', ['-a', 'deepl', title, short]);
+    }
+}
+
+function fail(msg) {
+    console.error(msg);
+    notify('deepl: hata', msg);
+    process.exit(1);
+}
+
 // ---------- Yardim ----------
 
 const HELP = `deepl ${VERSION} - DeepL ile terminalden ceviri
@@ -92,8 +114,10 @@ Kullanim:
   cat dosya.txt | deepl           Pipe ile gelen metni cevirir
   cat dosya.txt | deepl en tr     Pipe ile, dil belirterek
   deepl                           Panodaki metni cevirir, sonucu panoya yazar
+  deepl -p                        Ayni, ama bildirim gosterir (klavye kisayolu icin)
 
 Secenekler:
+  -p, --pano        Panoyu cevirir ve sonucu bildirim olarak gosterir
   --anahtar <key>   DeepL API anahtarini kaydeder
   -h, --help        Bu yardimi gosterir
   -v, --version     Surumu gosterir
@@ -132,10 +156,17 @@ async function main() {
         return;
     }
 
+    let forceClipboard = false;
+    if (args.includes('-p') || args.includes('--pano')) {
+        forceClipboard = true;
+        notifyEnabled = true;
+        args = args.filter((a) => a !== '-p' && a !== '--pano');
+    }
+
     let sourceLang = null;
     let targetLang = process.env.DEEPL_HEDEF || 'tr';
 
-    if (args.length >= 2 && isLang(args[0]) && isLang(args[1]) && (args.length >= 3 || stdinPiped)) {
+    if (args.length >= 2 && isLang(args[0]) && isLang(args[1]) && (args.length >= 3 || stdinPiped || forceClipboard)) {
         sourceLang = args[0].toUpperCase();
         targetLang = args[1];
         args = args.slice(2);
@@ -145,30 +176,31 @@ async function main() {
     let text;
     let clip = null;
 
+    if (forceClipboard && args.length > 0) {
+        fail('-p ile metin verilmez; -p panodaki metni cevirir. Ornek: deepl -p  veya  deepl -p en tr');
+    }
+
     if (args.length > 0) {
         mode = 'args';
         text = args.join(' ');
-    } else if (stdinPiped) {
+    } else if (stdinPiped && !forceClipboard) {
         mode = 'stdin';
         text = fs.readFileSync(0, 'utf8');
     } else {
         mode = 'clipboard';
         clip = clipboardTools();
         if (!clip) {
-            console.error('Pano araci bulunamadi. Wayland icin wl-clipboard, X11 icin xclip veya xsel kur.');
-            process.exit(1);
+            fail('Pano araci bulunamadi. Wayland icin wl-clipboard, X11 icin xclip veya xsel kur.');
         }
         try {
             text = readClipboard(clip);
         } catch {
-            console.error('Pano okunamadi.');
-            process.exit(1);
+            fail('Pano okunamadi.');
         }
     }
 
     if (!text || !text.trim()) {
-        console.error(mode === 'clipboard' ? 'Pano bos.' : 'Cevrilecek metin yok. Yardim icin: deepl --help');
-        process.exit(1);
+        fail(mode === 'clipboard' ? 'Pano bos.' : 'Cevrilecek metin yok. Yardim icin: deepl --help');
     }
 
     const deepl = require('deepl-node');
@@ -183,6 +215,7 @@ async function main() {
         try {
             writeClipboard(clip, out);
             console.error('(Panoya kopyalandi)');
+            notify('Ceviri panoya kopyalandi', out);
         } catch {
             console.error('(Sonuc panoya yazilamadi)');
         }
@@ -190,6 +223,5 @@ async function main() {
 }
 
 main().catch((err) => {
-    console.error('Hata:', err.message);
-    process.exit(1);
+    fail('Hata: ' + err.message);
 });
