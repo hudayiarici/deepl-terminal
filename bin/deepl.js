@@ -63,19 +63,29 @@ function clipboardTools() {
         };
     }
     if (process.env.WAYLAND_DISPLAY && hasCmd('wl-paste') && hasCmd('wl-copy')) {
-        return { read: 'wl-paste --no-newline', write: 'wl-copy' };
+        return { read: 'wl-paste --no-newline', primary: 'wl-paste --primary --no-newline', write: 'wl-copy' };
     }
     if (hasCmd('xclip')) {
-        return { read: 'xclip -selection clipboard -o', write: 'xclip -selection clipboard -i' };
+        return { read: 'xclip -selection clipboard -o', primary: 'xclip -selection primary -o', write: 'xclip -selection clipboard -i' };
     }
     if (hasCmd('xsel')) {
-        return { read: 'xsel --clipboard --output', write: 'xsel --clipboard --input' };
+        return { read: 'xsel --clipboard --output', primary: 'xsel --primary --output', write: 'xsel --clipboard --input' };
     }
     return null;
 }
 
 function readClipboard(tools) {
     return execSync(tools.read, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+}
+
+// Secili metin (PRIMARY secimi). Sadece Linux'ta vardir.
+function readSelection(tools) {
+    if (!tools.primary) return null;
+    try {
+        return execSync(tools.primary, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000 });
+    } catch {
+        return null;
+    }
 }
 
 function writeClipboard(tools, text) {
@@ -115,9 +125,11 @@ Kullanim:
   cat dosya.txt | deepl en tr     Pipe ile, dil belirterek
   deepl                           Panodaki metni cevirir, sonucu panoya yazar
   deepl -p                        Ayni, ama bildirim gosterir (klavye kisayolu icin)
+  deepl -s                        Secili metni kopyalamadan cevirir (Linux), bildirim gosterir
 
 Secenekler:
   -p, --pano        Panoyu cevirir ve sonucu bildirim olarak gosterir
+  -s, --secim       Secili metni cevirir; secim yoksa panoya duser (Linux)
   --anahtar <key>   DeepL API anahtarini kaydeder
   -h, --help        Bu yardimi gosterir
   -v, --version     Surumu gosterir
@@ -157,10 +169,14 @@ async function main() {
     }
 
     let forceClipboard = false;
-    if (args.includes('-p') || args.includes('--pano')) {
+    let useSelection = false;
+    if (args.includes('-s') || args.includes('--secim')) {
+        useSelection = true;
+    }
+    if (useSelection || args.includes('-p') || args.includes('--pano')) {
         forceClipboard = true;
         notifyEnabled = true;
-        args = args.filter((a) => a !== '-p' && a !== '--pano');
+        args = args.filter((a) => !['-p', '--pano', '-s', '--secim'].includes(a));
     }
 
     let sourceLang = null;
@@ -177,7 +193,7 @@ async function main() {
     let clip = null;
 
     if (forceClipboard && args.length > 0) {
-        fail('-p ile metin verilmez; -p panodaki metni cevirir. Ornek: deepl -p  veya  deepl -p en tr');
+        fail('-p/-s ile metin verilmez. Ornek: deepl -s  veya  deepl -s tr en');
     }
 
     if (args.length > 0) {
@@ -192,15 +208,22 @@ async function main() {
         if (!clip) {
             fail('Pano araci bulunamadi. Wayland icin wl-clipboard, X11 icin xclip veya xsel kur.');
         }
-        try {
-            text = readClipboard(clip);
-        } catch {
-            fail('Pano okunamadi.');
+        if (useSelection) {
+            text = readSelection(clip);
+        }
+        if (!text || !text.trim()) {
+            try {
+                text = readClipboard(clip);
+            } catch {
+                fail('Pano okunamadi.');
+            }
         }
     }
 
     if (!text || !text.trim()) {
-        fail(mode === 'clipboard' ? 'Pano bos.' : 'Cevrilecek metin yok. Yardim icin: deepl --help');
+        fail(mode === 'clipboard'
+            ? (useSelection ? 'Secili metin yok ve pano bos.' : 'Pano bos.')
+            : 'Cevrilecek metin yok. Yardim icin: deepl --help');
     }
 
     const deepl = require('deepl-node');

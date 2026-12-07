@@ -113,7 +113,13 @@ command -v deepl
 
 **GNOME:** Ayarlar → Klavye → Klavye Kısayollarını Görüntüle → Özel Kısayollar → `+`.
 
-Hedef dili değiştirmek için `deepl -p en de` gibi dil kodlarını da ekleyebilirsin. Bildirimler Linux'ta `notify-send` (`libnotify`) ile gösterilir.
+#### Kopyalamadan çeviri (Linux)
+
+`deepl -s` seçili metni (Linux'taki *PRIMARY* seçimi) doğrudan çevirir; `Ctrl+C`'ye gerek kalmaz. Metni fareyle seç, kısayola bas. Seçili metin yoksa panodakini çevirir. Sonuç yine panoya yazılır ve bildirimde gösterilir.
+
+Not: Çoğu uygulama, seçimi kaldırsan bile son seçilen metni hatırlar. Yeni bir şey seçmeden `-s` kullanırsan önceki seçim çevrilebilir.
+
+Hedef dili değiştirmek için `deepl -p en de` veya `deepl -s tr en` gibi dil kodlarını da ekleyebilirsin. Bildirimler Linux'ta `notify-send` (`libnotify`) ile gösterilir.
 
 ## Lisans
 
