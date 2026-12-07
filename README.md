@@ -119,6 +119,15 @@ command -v deepl
 
 Not: Çoğu uygulama, seçimi kaldırsan bile son seçilen metni hatırlar. Yeni bir şey seçmeden `-s` kullanırsan önceki seçim çevrilebilir.
 
+**KDE Plasma (Wayland) ve kısayol:** KDE, arka planda çalışan programlara seçimi vermediği için kısayoldan çalışan `-s` seçimi okuyamayabilir ve son kopyalanan metni çevirir. Çözüm: [`ydotool`](https://github.com/ReimuNotMoe/ydotool) kur. `-s`, `ydotool` bulursa önce sanal bir `Ctrl+C` gönderip seçili metni kopyalar, sonra çevirir:
+
+```bash
+sudo pacman -S ydotool            # Arch / CachyOS
+systemctl --user enable --now ydotool
+```
+
+`ydotool` kullanılmasın istiyorsan `DEEPL_YDOTOOL=0` ayarla. Kısayol tuşlarını geç bırakıyorsan bekleme süresini artır: `DEEPL_YDOTOOL_BEKLE=400` (ms, varsayılan 250).
+
 Hedef dili değiştirmek için `deepl -p en de` veya `deepl -s tr en` gibi dil kodlarını da ekleyebilirsin. Bildirimler Linux'ta `notify-send` (`libnotify`) ile gösterilir.
 
 ## Lisans

@@ -92,6 +92,31 @@ function writeClipboard(tools, text) {
     execSync(tools.write, { input: text, stdio: ['pipe', 'ignore', 'ignore'] });
 }
 
+// Secili metni kopyalamak icin sanal Ctrl+C (ydotool, Wayland/X11).
+// Kisayol tuslari (Meta/Shift/Alt) hala basili olabilecegi icin once kisa
+// bir sure bekler ve bu tuslari birakir; yoksa Ctrl+C yerine
+// Meta+Shift+Ctrl+C gibi bir kombinasyon gider.
+function sleepMs(ms) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+function copySelectionWithYdotool() {
+    if (process.platform !== 'linux' || process.env.DEEPL_YDOTOOL === '0') return false;
+    if (!hasCmd('ydotool')) return false;
+    try {
+        sleepMs(Number(process.env.DEEPL_YDOTOOL_BEKLE) || 250);
+        // 125/126 Meta, 42/54 Shift, 56/100 Alt birak; 29 Ctrl + 46 C bas-birak
+        execSync('ydotool key 125:0 126:0 42:0 54:0 56:0 100:0 29:1 46:1 46:0 29:0', {
+            stdio: 'ignore',
+            timeout: 3000,
+        });
+        sleepMs(200);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 // ---------- Bildirim ----------
 
 let notifyEnabled = false;
@@ -209,7 +234,11 @@ async function main() {
             fail('Pano araci bulunamadi. Wayland icin wl-clipboard, X11 icin xclip veya xsel kur.');
         }
         if (useSelection) {
-            text = readSelection(clip);
+            // Once sanal Ctrl+C dene (her uygulamada, arka planda da calisir);
+            // olmazsa PRIMARY secimini oku.
+            if (!copySelectionWithYdotool()) {
+                text = readSelection(clip);
+            }
         }
         if (!text || !text.trim()) {
             try {
