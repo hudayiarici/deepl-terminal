@@ -1,0 +1,19 @@
+{
+  "name": "deepl-terminal",
+  "version": "1.0.0",
+  "description": "DeepL ile terminalden çeviri: argüman, pipe veya pano (resmi olmayan)",
+  "bin": {
+    "deepl": "bin/deepl.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["deepl", "translate", "cli", "ceviri", "clipboard"],
+  "license": "MIT",
+  "dependencies": {
+    "deepl-node": "^1.24.0"
+  }
+}
