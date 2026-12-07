@@ -20,10 +20,33 @@ $ deepl            # panodaki metni çevirir, sonucu panoya yazar
 
 Node.js 18 veya üstü gerekir.
 
+Doğrudan GitHub'dan kur:
+
+```bash
+npm install -g github:<kullanici-adi>/deepl-terminal
+```
+
+Ya da klonlayıp yerelden kur:
+
 ```bash
 git clone https://github.com/<kullanici-adi>/deepl-terminal.git
 cd deepl-terminal
-npm install -g .
+npm install -g "$(npm pack)"
+rm deepl-terminal-*.tgz
+```
+
+> **Not:** `npm install -g .` kullanma. Npm yerel klasörü kopyalamak yerine ona symlink oluşturur ve bağımlılıkları kurmaz; komut `Cannot find module 'deepl-node'` hatası verir.
+>
+> **fish** kullanıyorsan `"$(npm pack)"` yerine `(npm pack)` yaz.
+
+Kurulumdan sonra `deepl: command not found` hatası alırsan npm'in global `bin` klasörü PATH'inde değildir:
+
+```bash
+# bash / zsh (~/.bashrc veya ~/.zshrc içine)
+export PATH="$(npm prefix -g)/bin:$PATH"
+
+# fish
+fish_add_path (npm prefix -g)/bin
 ```
 
 ### DeepL API anahtarı
