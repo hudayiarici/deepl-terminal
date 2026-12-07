@@ -23,13 +23,13 @@ Node.js 18 veya üstü gerekir.
 Doğrudan GitHub'dan kur:
 
 ```bash
-npm install -g github:<kullanici-adi>/deepl-terminal
+npm install -g github:hudayiarici/deepl-terminal
 ```
 
 Ya da klonlayıp yerelden kur:
 
 ```bash
-git clone https://github.com/<kullanici-adi>/deepl-terminal.git
+git clone https://github.com/hudayiarici/deepl-terminal.git
 cd deepl-terminal
 npm install -g "$(npm pack)"
 rm deepl-terminal-*.tgz
